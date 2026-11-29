@@ -233,7 +233,7 @@ def build_job(
 def development_versions(job: dict) -> list[str]:
     """Every -devN in the job, as "<where> <version>"."""
     found = []
-    if "-dev" in job["manifestVersion"]:
+    if "-dev" in job["manifestVersion"].lower():
         found.append(f"manifestVersion {job['manifestVersion']}")
     for device in job["manifest"]["devices"]:
         for name, variant in device["variants"].items():

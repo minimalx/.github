@@ -193,6 +193,12 @@ class JobV2Tests(unittest.TestCase):
         self.assertIn("EPB.EPB.cal 0.1.9-dev1", found)
         self.assertEqual(len(found), 3)
 
+    def test_an_upper_case_development_release_version_is_listed(self):
+        job = self.build(versions=dict(VERSIONS, epbcu={"app": "0.2.1", "boot": "0.0.3"}),
+                         release="2.6.1-DEV3")
+        self.assertEqual(job_v2.development_versions(job),
+                         ["manifestVersion v2.6.1-DEV3", "EPB.EPB.cal 0.1.9-dev1"])
+
     def run_script(self, channel, version="2.6.1"):
         (self.root / "layout.json").write_text(json.dumps(LAYOUT), encoding="utf-8")
         (self.root / "submodule_versions.txt").write_text(
