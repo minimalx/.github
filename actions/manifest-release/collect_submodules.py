@@ -27,6 +27,9 @@ BOOTLOADER_TAG_PREFIXES = {
     "avas": "AVAS_BL_v",
     "security-module": "SM_BL_v",
     "pmu": "PMU_BL_v",
+    # emb-fw-epbcu tags its boot select EPBCU_BOOT_v and its application
+    # EPBCU_APP_v, often on one commit; neither contains _BL_.
+    "epbcu": "EPBCU_BOOT_v",
 }
 BOOTLOADER_TAG_SUBSTRING = "_BL_"
 DEV_TAG_NAMESPACE = "dev/"
@@ -148,8 +151,12 @@ def main(argv=None):
                 tags_all = []
 
             tags_all = usable_tags(tags_all, channel)
-            tags_list = [t for t in tags_all if BOOTLOADER_TAG_SUBSTRING not in t]
             bootloader_prefix = BOOTLOADER_TAG_PREFIXES.get(path)
+            tags_list = [
+                t for t in tags_all
+                if BOOTLOADER_TAG_SUBSTRING not in t
+                and not (bootloader_prefix and without_namespace(t).startswith(bootloader_prefix))
+            ]
             bootloader_tags = (
                 [t for t in tags_all if without_namespace(t).startswith(bootloader_prefix)]
                 if bootloader_prefix

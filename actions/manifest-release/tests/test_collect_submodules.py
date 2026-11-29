@@ -154,5 +154,42 @@ class CollectSubmodulesTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
 
 
+
+class EpbcuTagsTest(unittest.TestCase):
+    """emb-fw-epbcu tags the boot select EPBCU_BOOT_v and the application
+    EPBCU_APP_v, often on the same commit."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        (self.root / ".gitmodules").write_text('[submodule "epbcu"]\n\tpath = epbcu\n')
+        self.epbcu = Board(self.root / "epbcu")
+        self.epbcu.commit()
+        self.epbcu.tag("EPBCU_BOOT_v0.0.3", "EPBCU_APP_v0.2.0")
+        self.epbcu.commit()
+        self.epbcu.tag("dev/EPBCU_APP_v0.2.1-dev22")
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def collect(self, *args: str) -> str:
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), *args], cwd=self.root, capture_output=True, text=True
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return (self.root / "submodule_versions.txt").read_text().split(" ", 1)[1].strip()
+
+    def test_the_boot_tag_on_the_app_commit_is_the_boot_version(self):
+        git(self.epbcu.path, "checkout", "-q", "EPBCU_APP_v0.2.0")
+        self.assertEqual(self.collect(), "0.2.0 0.0.3")
+
+    def test_a_development_app_takes_the_last_boot_release(self):
+        self.assertEqual(self.collect("--channel", "development"), "0.2.1-dev22 0.0.3")
+
+    def test_a_boot_tag_alone_is_never_the_app_version(self):
+        self.epbcu.commit()
+        self.epbcu.tag("EPBCU_BOOT_v0.0.4")
+        self.assertEqual(self.collect(), "- 0.0.4")
+
 if __name__ == "__main__":
     unittest.main()

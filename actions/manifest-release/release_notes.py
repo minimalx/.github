@@ -19,8 +19,11 @@ BOOTLOADER_TAG_PREFIXES = {
     "avas": "AVAS_BL_v",
     "security-module": "SM_BL_v",
     "pmu": "PMU_BL_v",
+    "epbcu": "EPBCU_BOOT_v",
 }
 BOOTLOADER_EXCLUDE_SUBSTRING = "_BL_"
+# A board whose bootloader tags do not contain _BL_: the substring that marks them.
+BOOTLOADER_EXCLUDE_BY_PATH = {"epbcu": "_BOOT_v"}
 DEFAULT_EXT_VERSIONS_FILE = "mando_manifest.json"
 CHANGE_MARK = "\u203c\ufe0f"
 SAME_MARK = "\U0001F4A4"
@@ -406,7 +409,7 @@ def main() -> int:
             old_sha,
             path,
             remote_tags,
-            exclude_substring=BOOTLOADER_EXCLUDE_SUBSTRING,
+            exclude_substring=BOOTLOADER_EXCLUDE_BY_PATH.get(path, BOOTLOADER_EXCLUDE_SUBSTRING),
         )
         # Newly added submodule that supersedes a removed manual entry: show the
         # manual base version instead of "(missing)" so it reads as one change.
@@ -418,7 +421,7 @@ def main() -> int:
             new_sha,
             path,
             remote_tags,
-            exclude_substring=BOOTLOADER_EXCLUDE_SUBSTRING,
+            exclude_substring=BOOTLOADER_EXCLUDE_BY_PATH.get(path, BOOTLOADER_EXCLUDE_SUBSTRING),
         )
 
         print(f"{path}:")
