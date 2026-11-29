@@ -13,11 +13,13 @@ SCRIPT = (
 
 
 def _discover_layout() -> Path:
+    """The manifest repository's v1 layout, or, on a branch whose layout is v2
+    (tested by test_firmware_upgrade_job_v2.py), a v1 fixture."""
     layouts_dir = ROOT / "manifest-layouts"
-    candidates = sorted(layouts_dir.glob("*-firmware-upgrade.json"))
-    if not candidates:
-        raise FileNotFoundError(f"No firmware-upgrade layout found in {layouts_dir}")
-    return candidates[0]
+    for candidate in sorted(layouts_dir.glob("*-firmware-upgrade.json")):
+        if "boardSequence" in json.loads(candidate.read_text(encoding="utf-8")):
+            return candidate
+    return Path(__file__).resolve().parent / "fixtures" / "v1-firmware-upgrade-layout.json"
 
 
 LAYOUT = _discover_layout()

@@ -1,0 +1,48 @@
+{
+  "operation": "firmware-upgrade",
+  "vehicleType": "P4-2.X",
+  "boardSequence": [
+    {
+      "board": "AVA",
+      "fieldOrder": ["app", "boot"],
+      "appSource": "avas",
+      "bootSource": "avas"
+    },
+    {
+      "board": "SMM",
+      "fieldOrder": ["app", "boot"],
+      "appSource": "security-module",
+      "bootSource": "security-module"
+    },
+    {
+      "board": "SML",
+      "fieldOrder": ["app", "boot"],
+      "appSource": "security-module",
+      "bootSource": "security-module"
+    },
+    {
+      "board": "SMB",
+      "fieldOrder": ["app", "boot"],
+      "appSource": "security-module",
+      "bootSource": "security-module"
+    },
+    {
+      "board": "PMU",
+      "fieldOrder": ["boot", "app"],
+      "appSource": "pmu",
+      "bootSource": "pmu"
+    },
+    {
+      "board": "BCU",
+      "fieldOrder": ["boot", "app"],
+      "appSource": "body-control-unit",
+      "bootSource": "body-control-unit"
+    },
+    {
+      "board": "TCU",
+      "fieldOrder": ["app", "boot"],
+      "appSource": "tcu-stack",
+      "bootSource": null
+    }
+  ]
+}

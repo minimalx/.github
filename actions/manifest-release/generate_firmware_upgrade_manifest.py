@@ -5,6 +5,9 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import firmware_upgrade_job_v2 as job_v2  # noqa: E402
+
 
 SEMVER_RE = re.compile(r"^v?\d+\.\d+\.\d+(?:-dev\d+)?$", re.IGNORECASE)
 VALID_FIELDS = {"app", "boot"}
@@ -48,6 +51,11 @@ def parse_args():
         default="release",
         help="release (default) refuses any -devN version; development allows them",
     )
+    parser.add_argument(
+        "--root",
+        default=".",
+        help="Checkout holding the submodules a v2 layout reads calibration sets from (default: .)",
+    )
     return parser.parse_args()
 
 
@@ -57,7 +65,10 @@ def normalize_release_version(raw_version: str) -> str:
         raise ValueError("Release version is required")
     if not SEMVER_RE.fullmatch(version):
         raise ValueError(f"Invalid release version '{raw_version}'")
-    return version[1:] if version.lower().startswith("v") else version
+    # Lower case, so a -DEV suffix is the -dev the v2 contract takes (local Sol
+    # review R1-01 of #28); the rest is digits and dots.
+    version = version.lower()
+    return version[1:] if version.startswith("v") else version
 
 
 def normalize_component_version(raw_version: str | None, *, context: str) -> str:
@@ -320,20 +331,33 @@ def main() -> int:
                 Path(args.ext_versions) if args.ext_versions else None
             ),
         )
-        operation, vehicle_type, board_sequence = load_layout(Path(args.layout_file))
-        manifest = build_manifest(
-            operation=operation,
-            vehicle_type=vehicle_type,
-            release_version=release_version,
-            board_sequence=board_sequence,
-            versions=versions,
-        )
+        layout_data = load_json_object(Path(args.layout_file))
+        if job_v2.is_layout_v2(layout_data):
+            # A v2 layout gives the v2 job document: the manifest with roles,
+            # variants and calibration sets, and the TCU-only old-format block.
+            manifest = job_v2.build_job(
+                job_v2.load_layout(layout_data),
+                release_version=release_version,
+                versions=versions,
+                root=Path(args.root),
+            )
+            find_development = job_v2.development_versions
+        else:
+            operation, vehicle_type, board_sequence = load_layout(Path(args.layout_file))
+            manifest = build_manifest(
+                operation=operation,
+                vehicle_type=vehicle_type,
+                release_version=release_version,
+                board_sequence=board_sequence,
+                versions=versions,
+            )
+            find_development = development_versions
     except ValueError as exc:
         print(str(exc), file=sys.stderr)
         return 1
 
     if args.channel == "release":
-        dev = development_versions(manifest)
+        dev = find_development(manifest)
         if dev:
             print(
                 "A release manifest can't contain development builds: " + ", ".join(dev),
