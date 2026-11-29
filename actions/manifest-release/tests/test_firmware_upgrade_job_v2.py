@@ -213,6 +213,14 @@ class JobV2Tests(unittest.TestCase):
             capture_output=True, text=True, check=False)
         return result, out
 
+    def test_an_upper_case_development_release_writes_a_lower_case_version(self):
+        # The v2 contract takes -dev only (local Sol review R1-01 of #28).
+        result, out = self.run_script("development", "2.6.1-DEV3")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        job = json.loads(out.read_text(encoding="utf-8"))
+        self.assertEqual(job["manifestVersion"], "v2.6.1-dev3")
+        self.validate_against_contracts(job)
+
     def test_the_script_writes_a_v2_job_on_the_development_channel(self):
         result, out = self.run_script("development")
         self.assertEqual(result.returncode, 0, result.stderr)

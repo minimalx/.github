@@ -65,7 +65,10 @@ def normalize_release_version(raw_version: str) -> str:
         raise ValueError("Release version is required")
     if not SEMVER_RE.fullmatch(version):
         raise ValueError(f"Invalid release version '{raw_version}'")
-    return version[1:] if version.lower().startswith("v") else version
+    # Lower case, so a -DEV suffix is the -dev the v2 contract takes (local Sol
+    # review R1-01 of #28); the rest is digits and dots.
+    version = version.lower()
+    return version[1:] if version.startswith("v") else version
 
 
 def normalize_component_version(raw_version: str | None, *, context: str) -> str:
