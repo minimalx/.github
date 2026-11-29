@@ -140,6 +140,16 @@ class JobV2Tests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     self.build(versions=versions)
 
+    def test_only_the_tcu_development_build_may_pass_255(self):
+        versions = dict(VERSIONS, **{"tcu-stack": {"app": "2.25.0-dev294"}})
+        job = self.build(versions=versions)
+        self.assertEqual(job["boards"]["TCU"]["app"], "2.25.0-dev294")
+        for bad in ("2.25.0-dev0", "256.0.0"):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                self.build(versions=dict(VERSIONS, **{"tcu-stack": {"app": bad}}))
+        with self.assertRaises(ValueError):
+            self.build(versions=dict(VERSIONS, pmu={"app": "1.0.0-dev294", "boot": "0.5.0"}))
+
     def test_a_leading_v_is_dropped(self):
         versions = dict(VERSIONS, pmu={"app": "v1.0.0", "boot": "0.5.0"})
         pmu = self.build(versions=versions)["manifest"]["devices"][0]

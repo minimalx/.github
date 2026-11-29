@@ -25,6 +25,10 @@ _BYTE = r"(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])"
 _DEV = r"(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]?)"
 # LIB-OTA-004: each field one CAN byte, no leading zeros; -devN with N 1 to 255.
 COMPONENT_VERSION_RE = re.compile(rf"^{_BYTE}\.{_BYTE}\.{_BYTE}(?:-dev{_DEV})?$")
+# The TCU reports its version in software, not as CAN bytes, and its development
+# builds are numbered past 255 (TCUStack 2.25.0-dev294): its N is not bounded
+# (emb-fw-library OI-OTA-46).
+TCU_VERSION_RE = re.compile(rf"^{_BYTE}\.{_BYTE}\.{_BYTE}(?:-dev[1-9][0-9]*)?$")
 NAME_RE = re.compile(r"^[A-Z][A-Z0-9-]*$")
 SET_ID_RE = re.compile(r"^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*$")
 SET_VERSION_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)\.(\d+)$")
@@ -122,13 +126,17 @@ def load_layout(data: dict) -> dict:
     return data
 
 
-def component_version(raw: str | None, *, where: str) -> str:
+def component_version(raw: str | None, *, where: str, tcu: bool = False) -> str:
     version = "" if raw is None else str(raw).strip()
     _require(version != "", f"Missing version for {where}")
     if version.lower().startswith("v"):
         version = version[1:]
-    _require(COMPONENT_VERSION_RE.fullmatch(version) is not None,
-             f"Invalid version for {where}: {raw!r} (a.b.c or a.b.c-devN, each field 0-255, N 1-255)")
+    if tcu:
+        _require(TCU_VERSION_RE.fullmatch(version) is not None,
+                 f"Invalid version for {where}: {raw!r} (a.b.c or a.b.c-devN, each field 0-255)")
+    else:
+        _require(COMPONENT_VERSION_RE.fullmatch(version) is not None,
+                 f"Invalid version for {where}: {raw!r} (a.b.c or a.b.c-devN, each field 0-255, N 1-255)")
     return version
 
 
@@ -192,7 +200,8 @@ def build_job(
                     continue
                 _require(source in versions, f"{where}: unknown source {source!r}")
                 version = component_version(versions[source].get(ctype),
-                                            where=f"{where} from source {source!r}")
+                                            where=f"{where} from source {source!r}",
+                                            tcu=role == TCU_ROLE)
                 components.append({"type": ctype, "version": version})
                 if role == TCU_ROLE and ctype == "app":
                     tcu_app = version
